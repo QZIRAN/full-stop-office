@@ -1,0 +1,29 @@
+{
+  "name": "full-stop-office",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "verify": "node test/live.mjs",
+    "browser": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "inngest": "4.28.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright-core": "1.66.1"
+  },
+  "overrides": {
+    "@opentelemetry/auto-instrumentations-node": "0.81.2",
+    "@opentelemetry/api": "1.9.1"
+  }
+}

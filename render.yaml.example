@@ -1,0 +1,22 @@
+# Inert template. Review plan, spend controls and permissions before use.
+services:
+  - type: web
+    name: full-stop-office
+    runtime: node
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.22.3"
+      - key: OFFICE_MODE
+        value: cloud
+      - key: OTEL_SDK_DISABLED
+        value: "true"
+      - key: INNGEST_EVENT_KEY
+        sync: false
+      - key: INNGEST_SIGNING_KEY
+        sync: false

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f2df">
+<title>Full Stop Office · Comma Retirement</title>
+<link rel="icon" href="/seal.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+<script src="/postcard.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><img src="/seal.svg" width="41" height="41" alt="">Full Stop Office</div>
+  <button id="guide" aria-haspopup="dialog">How it works <span aria-hidden="true">↗</span></button>
+</header>
+<main>
+ <section class="hero" aria-labelledby="title">
+  <div class="intro">
+    <div class="label mono"><span></span>Department of small pauses</div>
+    <h1 id="title">Retire a<br><em>comma<span>.</span></em></h1>
+    <p id="story">After 40 years of keeping sentences going, this comma wants to become a period.</p>
+  </div>
+  <figure aria-label="A smiling comma heads to the seaside with a suitcase." role="img">
+    <div class="stamp" aria-hidden="true"><!-- POST --></div>
+    <svg class="postmark" viewBox="0 0 225 130" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M4 46Q29 31 56 46T111 46M4 57Q29 42 56 57T111 57M4 68Q29 53 56 68T111 68M4 79Q29 64 56 79T111 79"/>
+      <circle cx="161" cy="65" r="59"/><circle cx="161" cy="65" r="53" stroke-width="1"/>
+      <path id="ring" d="M119 65a42 42 0 1 1 84 0" stroke="none"/>
+      <path id="lower" d="M110 65a51 51 0 0 0 102 0" stroke="none"/>
+      <g fill="currentColor" stroke="none" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="13" letter-spacing="2">
+       <text><textPath href="#ring" startOffset="50%">FULL STOP</textPath></text>
+       <text><textPath href="#lower" startOffset="50%">POST OFFICE</textPath></text>
+       <text x="161" y="71" id="sealText" font-size="16" letter-spacing="0">FILE 01</text>
+      </g>
+      <path d="M122 49h78m-78 31h78"/>
+    </svg>
+  </figure>
+  <div class="action">
+    <button class="primary" id="file">Retire this comma <span aria-hidden="true">→</span></button>
+    <span class="hint" id="hint">One click · About 10 seconds</span>
+    <button id="withdraw" hidden>Withdraw application</button>
+    <button id="save" hidden>Save postcard ↓</button>
+  </div>
+ </section>
+ <section class="ticket" aria-label="Retirement application">
+   <div class="sentence">
+    <div class="mono" id="sentenceLabel">Sentence on file</div>
+    <div class="line"><span id="phrase">You’ve done enough for today</span><b id="mark">,</b></div>
+    <div id="note" hidden></div>
+   </div>
+   <div class="stub">
+    <label for="choice" class="mono">Choose a file</label>
+    <select id="choice"><option value="today">01 / A long day</option><option value="inbox">02 / The inbox</option><option value="rest">03 / Rest</option></select>
+    <div hidden id="verdict">Approved</div>
+   </div>
+ </section>
+ <p id="notice" role="status" aria-live="polite" aria-atomic="true" class="sr"></p>
+ <section id="process" hidden aria-labelledby="trackTitle">
+  <div class="track-head"><h2 id="trackTitle">Paper trail</h2><span class="mono" id="caseNumber"></span></div>
+  <ol id="trail"></ol>
+  <details><summary>Inngest run details</summary><div id="technical"></div></details>
+ </section>
+ <noscript>Please enable JavaScript to submit a retirement request.</noscript>
+</main>
+<footer><span>Powered by Inngest</span><span>12 primitives · 1 full stop</span></footer>
+<dialog id="info" aria-labelledby="how">
+ <div class="modal-head"><h2 id="how">Behind the desk</h2><button id="close" aria-label="Close">×</button></div>
+ <p>One click files three copies. The office waits for three votes, then trades a tail for a lifetime of rest. You can withdraw until the final stamp.</p>
+ <ol>
+  <li><strong>Durable steps</strong> save each completed task.</li>
+  <li><strong>Fail fast</strong> rejects invalid marks without retrying.</li>
+  <li><strong>Invoke</strong> asks payroll to verify the comma.</li>
+  <li><strong>Wait for event</strong> listens for this case’s verdict.</li>
+  <li><strong>Sleep &amp; cancel</strong> grants one last pause and cancels the overtime alarm on retirement.</li>
+  <li><strong>Concurrency keys</strong> allow one stamp at a time per case.</li>
+  <li><strong>Throttling</strong> slows the queue. Stamps can still land close together.</li>
+  <li><strong>Debounce</strong> collapses three copies into one folder.</li>
+  <li><strong>Fan-out</strong> asks Tail, Breath and Next Word to vote.</li>
+  <li><strong>Priority</strong> gives Breath the highest weight. Any desk can vote first.</li>
+  <li><strong>Batching</strong> staples the ballots together.</li>
+  <li><strong>Agent Evals</strong> tests two farewell styles and scores whether the chosen note fits 36 characters.</li>
+ </ol>
+ <p>All sentences and notes are prewritten. No model calls or personal information needed. Case history is available here for up to 15 minutes.</p>
+</dialog>
+</body></html>

@@ -1,0 +1,6 @@
+node_modules/
+.env*
+office.sqlite*
+*.log
+.DS_Store
+screens/
