@@ -1,20 +1,57 @@
 // Draw a local keepsake from the completed case. No identifiers leave this tab.
 const save = document.getElementById("save");
+const saveLabel = save.textContent;
+let postcardTask = null;
+
+// app.js updates the same button as the tab moves between applications.
+function samePostcard(task) {
+  return task === postcardTask && task.row === current && task.generation === generation &&
+    !save.hidden && document.body.dataset.state === "retired";
+}
+function canExport(task) {
+  if (!samePostcard(task)) return false;
+  if (task.row.status === "local-copy" &&
+      JSON.stringify(readPostcard(task.row.card.id)) !== JSON.stringify(task.row.card)) {
+    expireLocalCopy();
+    return false;
+  }
+  return true;
+}
+function releaseSave() {
+  save.removeAttribute("aria-busy");
+  save.removeAttribute("aria-disabled");
+}
+new MutationObserver(() => {
+  if (postcardTask && !samePostcard(postcardTask)) {
+    postcardTask = null;
+    releaseSave();
+    save.textContent = saveLabel;
+  }
+}).observe(save, { attributes: true, attributeFilter: ["hidden"] });
+
 save.onclick = async () => {
-  if (document.body.dataset.state !== "retired") return;
-  save.disabled = true;
-  const art = document.querySelector(".stamp svg").cloneNode(true);
-  art.querySelector("#tail").remove();
-  art.querySelector("#shades").removeAttribute("display");
-  art.setAttribute("width","1060");
-  art.setAttribute("height","920");
-  const picture = new Image();
-  const source = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(art)], {type:"image/svg+xml"}));
-  const phrase = document.getElementById("phrase").textContent;
-  const note = document.getElementById("note").textContent;
+  if (!current || save.hidden || document.body.dataset.state !== "retired") return;
+  if (postcardTask?.busy && samePostcard(postcardTask)) return;
+  const task = postcardTask = { row: current, generation, busy: true };
+  // Native disabled drops keyboard focus. Guard duplicate clicks above instead.
+  save.setAttribute("aria-busy", "true");
+  save.setAttribute("aria-disabled", "true");
+  say("Preparing postcard download…");
+  let source, download;
   try {
+    if (!canExport(task)) return;
+    const art = document.querySelector(".stamp svg").cloneNode(true);
+    art.querySelector("#tail").remove();
+    art.querySelector("#shades").removeAttribute("display");
+    art.setAttribute("width","1060");
+    art.setAttribute("height","920");
+    const picture = new Image();
+    source = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(art)], {type:"image/svg+xml"}));
+    const phrase = document.getElementById("phrase").textContent;
+    const note = document.getElementById("note").textContent;
     picture.src = source;
     await Promise.all([picture.decode(), document.fonts.ready]);
+    if (!canExport(task)) return;
     const canvas = document.createElement("canvas");
     canvas.width = 1800;
     canvas.height = 1080;
@@ -59,16 +96,30 @@ save.onclick = async () => {
     line("Off duty forever,",495,417,"italic 530 23px Fraunces, Georgia, serif");
     line("your former comma",495,450,"italic 530 23px Fraunces, Georgia, serif",red);
     const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+    if (!canExport(task)) return;
     if (!png) throw Error("Export failed");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(png);
+    download = URL.createObjectURL(png);
+    a.href = download;
     a.download = "a-well-earned-pause.png";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href),30000);
+    download = null;
+    if (samePostcard(task)) {
+      save.textContent = saveLabel;
+      say("Postcard download requested. Check your browser’s downloads.");
+    }
   } catch {
-    save.textContent = "Save failed · Retry";
+    if (canExport(task)) {
+      save.textContent = "Save failed · Retry";
+      say("Postcard download failed. Try the save button again.");
+    }
   } finally {
-    URL.revokeObjectURL(source);
-    save.disabled = false;
+    if (source) URL.revokeObjectURL(source);
+    if (download) URL.revokeObjectURL(download);
+    if (postcardTask === task) {
+      task.busy = false;
+      releaseSave();
+    }
   }
 };

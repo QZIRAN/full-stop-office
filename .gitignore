@@ -4,3 +4,5 @@ office.sqlite*
 *.log
 .DS_Store
 screens/
+
+.review-*/

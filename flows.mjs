@@ -23,18 +23,19 @@ export function createOffice(book, cloud = false) {
   const key = "event.data.id";
   const match = "data.id";
   const withdrawn = { event: names.recall, match };
-  const active = id => {
-    const current = book.read(id);
+  const atomic = fn => book.atomic ? book.atomic(fn) : fn(book);
+  const active = (book, id) => {
+    const current = book.read(id, Date.now());
     return current && !terminal.has(current.status);
   };
 
   const clerk = client.createFunction({
     id: "verify-employment", retries: 1
-  }, async ({ event, step }) => step.run("verify-mark", () => {
+  }, async ({ event, step }) => step.run("verify-mark", () => atomic(book => {
     const sentence = inspect(event.data);
     book.write(event.data.id, "checked", "Payroll confirms one very tired comma.");
     return sentence;
-  }));
+  })));
 
   // A real deadline. A successful case cancels the sleeping run before overtime.
   const clock = client.createFunction({
@@ -42,8 +43,8 @@ export function createOffice(book, cloud = false) {
     cancelOn: [withdrawn, { event: names.closed, match }]
   }, async ({ step, event }) => {
     const { id } = event.data;
-    await step.run("wind-clock", () => book.write(id, "clock", "Overtime alarm set for 30 seconds."));
-    await step.sleep("grace-period", "30s");
+    await step.run("wind-clock", () => book.write(id, "clock", "Overtime alarm set for 95 seconds."));
+    await step.sleep("grace-period", "95s");
     return step.run("ring", () => book.write(id, "expired", "Office closed. Your comma is safe. Please try again."));
   });
 
@@ -57,11 +58,11 @@ export function createOffice(book, cloud = false) {
     const { id, desk } = event.data;
     const job = panel.find(d => d.desk === desk);
     if (!job) throw new NonRetriableError("Unrecognized desk.");
-    const approved = await step.run("stamp", () => {
-      if (!active(id)) return false;
+    const approved = await step.run("stamp", () => atomic(book => {
+      if (!active(book, id)) return false;
       book.write(id, desk, job.vote, { runId, priority: job.priority });
       return true;
-    });
+    }));
     if (approved) await step.sendEvent("cast", {
       id: id + "-" + desk, name: names.vote, data: { id, desk }
     });
@@ -73,8 +74,8 @@ export function createOffice(book, cloud = false) {
     batchEvents: { key, maxSize: 3, timeout: "3s" }
   }, async ({ events, step, runId }) => {
     const id = events[0].data.id;
-    const desks = await step.run("check-quorum", () => {
-      if (!active(id)) return [];
+    const desks = await step.run("check-quorum", () => atomic(book => {
+      if (!active(book, id)) return [];
       const ballots = events.map(e => e.data);
       const row = book.read(id);
       // In a slow queue, two separate timed-out batches may complete the quorum.
@@ -85,7 +86,7 @@ export function createOffice(book, cloud = false) {
       book.write(id, "batch-" + runId, complete ? "Three votes bound with a single staple." :
         "A partial bundle arrived. Waiting for the remaining votes.", { desks: incoming, runId });
       return complete ? all : [];
-    });
+    }));
     if (desks.length === 3) await step.sendEvent("release-panel", {
       id: id + "-clear", name: names.ready, data: { id, desks }
     });
@@ -98,16 +99,25 @@ export function createOffice(book, cloud = false) {
     cancelOn: [withdrawn]
   }, async ({ step, group, event, runId }) => {
     const { id, choice, mark, copy } = event.data;
-    const accepted = await step.run("one-folder", () => {
+    const pending = book => {
+      const row = book.read(id, Date.now());
+      if (row?.status === "pending" && row.choice === choice && typeof runId === "string" && runId.trim())
+        return row;
+    };
+    const folder = row => row.log.find(item => item.key === "folder");
+    const accepted = await step.run("one-folder", () => atomic(book => {
       inspect(event.data);
-      if (!active(id) || book.read(id).choice !== choice) return false;
-      book.write(id, "folder", "Three copies, one case. Duplicate paperwork retired first.", { runId, copy });
-      return true;
-    });
+      const row = pending(book);
+      if (!row) return false;
+      // A replay of the opening step belongs to the original run only.
+      const opened = folder(row);
+      if (opened) return opened.runId === runId;
+      return book.write(id, "folder", "Three copies, one case. Duplicate paperwork retired first.", { runId, copy });
+    }));
     if (!accepted) return { skipped: true };
     const sentence = await step.invoke("ask-payroll", { function: clerk, data: { id, choice, mark } });
     const [clearance] = await Promise.all([
-      step.waitForEvent("listen-for-staple", { event: names.ready, match, timeout: "18s" }),
+      step.waitForEvent("listen-for-staple", { event: names.ready, match, timeout: "75s" }),
       step.sendEvent("call-the-panel", [
         { name: names.clock, id: id + "-clock", data: { id } },
         ...panel.map(({ desk, priority }) => ({
@@ -129,16 +139,20 @@ export function createOffice(book, cloud = false) {
       }
     });
     const fits = result.length <= 36;
-    await step.run("measure-postcard", async () => {
+    const measured = await step.run("measure-postcard", async () => {
+      // Recheck after the wait, including runs that cached an older opening decision.
+      const row = await atomic(pending);
+      if (!row || folder(row)?.runId !== runId) return false;
+      // The SDK sends current-run experiment metadata in this step's checkpoint.
+      // Do not treat a local row as proof that Inngest received the checkpoint.
       await client.score.experiment({ name: "fits-one-line", value: fits, experiment: experimentRef, runId });
-      return book.write(id, "eval", fits ? "Farewell fits the postcard." : "Farewell folded onto two lines.",
-        { variant, fits, length: result.length });
+      return { runId, variant, fits, length: result.length };
     });
-    const stamped = await step.run("stamp-period", () => {
-      book.write(id, "retired", sentence + ".", { note: result, variant, runId });
-      const final = book.read(id);
-      return final?.status === "retired" && final.log.at(-1).runId === runId;
-    });
+    if (!measured || measured.runId !== runId || measured.variant !== variant ||
+        measured.fits !== fits || measured.length !== result.length) return { skipped: true };
+    const stamped = await step.run("stamp-period", () => book.stamp(id, {
+      choice, runId, sentence, note: result, variant, fits
+    }));
     if (stamped) await step.sendEvent("cancel-overtime", {
       name: names.closed, id: id + "-closed", data: { id }
     });

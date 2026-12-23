@@ -20,3 +20,7 @@ services:
         sync: false
       - key: INNGEST_SIGNING_KEY
         sync: false
+      - key: OFFICE_DATABASE_URL
+        sync: false
+      - key: OFFICE_STORE_ID
+        sync: false

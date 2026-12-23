@@ -117,3 +117,29 @@ dialog li::marker{color:var(--red);font-family:IBM,monospace}
 }
 @media(max-width:360px){.brand{font-size:18px}.brand img{width:27px;height:27px}#guide{font-size:12px}h1{font-size:39px}.stub{justify-content:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Completed cases on short portrait screens: keep both actions in keyboard order. */
+@media (orientation:portrait) and (max-width:480px) and (max-height:740px){
+ body[data-state=retired] .hero{padding-block:16px 24px;gap:18px}
+ body[data-state=retired] h1{margin-block:8px}
+ body[data-state=retired] figure{width:min(73vw,40vh,310px)}
+ body[data-state=retired] .action{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;width:min(100%,350px)
+ }
+ body[data-state=retired] #file,body[data-state=retired] #save{
+  min-height:48px;align-self:stretch;justify-content:center;padding:8px 4px;
+  border:2px solid var(--ink);border-radius:10px;line-height:1.25
+ }
+ body[data-state=retired] #file{font-size:16px;background:var(--paper);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+ body[data-state=retired] #save{grid-column:2;grid-row:1;background:var(--teal);color:white;box-shadow:3px 3px 0 var(--ink)}
+ body[data-state=retired] #hint{grid-column:1/-1;grid-row:2}
+}
+/* Leave room for the initial timing hint and longer waiting messages. */
+@media (orientation:portrait) and (max-width:360px) and (max-height:600px){
+ body:not([data-state=retired]) .hero{padding-block:14px 22px;gap:16px}
+ body:not([data-state=retired]) h1{margin-block:8px}
+ body:not([data-state=retired]) figure{width:min(73vw,37vh)}
+}
+/* Keep the rotated postmark inside the narrower tablet gutter. */
+@media (min-width:761px) and (max-width:1100px){
+ .postmark{right:-5%}
+}

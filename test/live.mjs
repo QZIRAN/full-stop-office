@@ -1,4 +1,5 @@
 // Run only against the local office and its isolated Inngest Dev Server.
+import { requireCopies } from "../tools/evidence.mjs";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -64,10 +65,11 @@ for (const row of await runs()) {
   if (t.ids.some(id => [a.id,b.id,c.id,invalid].includes(id))) traces.push(t);
 }
 const ingress = (await query(`eventsV2(first:60,filter:{from:"${start}",eventNames:["stop/copy.filed"]}){
-  edges{node{id name idempotencyKey occurredAt}}
+  edges{node{id name idempotencyKey occurredAt receivedAt}}
 }`)).eventsV2.edges.map(e=>e.node).filter(n=>[a.id,b.id,c.id,invalid].some(id=>n.idempotencyKey?.startsWith(id)));
 const evidence = { start, sdk: (await get(site + "/api/inngest")).mode, rules, cases, invalid, traces, ingress };
 if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(evidence,null,2) + "\n");
+console.log("Receipt counts",JSON.stringify(requireCopies(evidence)));
 assert.equal(rules.review.priority.run, "event.data.priority");
 assert.equal(rules.review.concurrency[0].key, "event.data.id");
 assert.equal(rules.review.concurrency[0].limit, 1);
